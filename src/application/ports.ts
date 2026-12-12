@@ -113,6 +113,7 @@ export interface PoHeader {
   createdByAgent: boolean;
   agentRunId: string | null;
   rationale: string;
+  scorecardRank: number | null;
   currency: string;
   totalMinor: Minor;
   leadTimeDays: number;
@@ -241,6 +242,7 @@ export interface NewPo {
   leadTimeDays: number;
   paymentTermsDays: number;
   rationale: string;
+  scorecardRank: number;
   lines: { description: string; quantity: number; unitPriceMinor: Minor }[];
 }
 

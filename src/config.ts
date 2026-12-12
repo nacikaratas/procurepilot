@@ -5,8 +5,9 @@ const schema = z.object({
   PORT: z.coerce.number().int().min(1).max(65535).default(3010),
   DB_POOL_SIZE: z.coerce.number().int().min(1).max(100).default(20),
   CORS_ORIGINS: z.string().default('http://localhost:3005'),
-  /** `fake` = deterministic scripted agent (no key needed); `openai` = any OpenAI-compatible endpoint with tool calling. */
-  LLM_PROVIDER: z.enum(['fake', 'openai']).default('fake'),
+  /** `fake` = deterministic scripted agent (no key needed); `openai` = any OpenAI-compatible endpoint with tool calling;
+   * `hostile-demo` = simulates a hijacked model, to demonstrate the guardrails. */
+  LLM_PROVIDER: z.enum(['fake', 'openai', 'hostile-demo']).default('fake'),
   LLM_BASE_URL: z.string().url().default('https://generativelanguage.googleapis.com/v1beta/openai'),
   LLM_API_KEY: z.string().default(''),
   LLM_MODEL: z.string().default('gemini-2.0-flash'),

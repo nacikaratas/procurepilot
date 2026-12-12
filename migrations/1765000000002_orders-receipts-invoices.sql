@@ -15,6 +15,7 @@ CREATE TABLE purchase_orders (
     created_by_agent  boolean NOT NULL DEFAULT false,
     agent_run_id      uuid REFERENCES agent_runs (id),
     rationale         text NOT NULL DEFAULT '',
+    scorecard_rank    int CHECK (scorecard_rank >= 1),         -- where this supplier ranked when the draft was made
     created_at        timestamptz NOT NULL DEFAULT now(),
     issued_at         timestamptz,
     CONSTRAINT agent_po_has_run CHECK (NOT created_by_agent OR agent_run_id IS NOT NULL),
@@ -120,6 +121,8 @@ CREATE TABLE invoices (
     CONSTRAINT auto_states CHECK (match_decision = 'exception' OR status = 'approved')
 );
 CREATE INDEX invoices_po ON invoices (po_id);
+-- The AP exception queue is read all day and holds a sliver of all invoices: a partial index stays tiny.
+CREATE INDEX invoices_open_exceptions ON invoices (registered_at) WHERE status = 'exception';
 
 CREATE TABLE invoice_lines (
     id               uuid PRIMARY KEY DEFAULT gen_random_uuid(),

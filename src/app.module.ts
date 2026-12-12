@@ -11,6 +11,7 @@ import { AppConfig } from './config';
 import { Database } from './infrastructure/db/database';
 import { KyselyUnitOfWork } from './infrastructure/db/unit-of-work';
 import { FakeLlmProvider } from './infrastructure/llm/fake-llm';
+import { HostileDemoProvider } from './infrastructure/llm/hostile-demo-llm';
 import { OpenAiCompatProvider } from './infrastructure/llm/openai-compat';
 import { DemoSeeder } from './infrastructure/seed/demo-seeder';
 import {
@@ -27,9 +28,10 @@ import {
 } from './interface/http/controllers';
 
 export function buildProvider(config: AppConfig): LlmProvider {
-  return config.LLM_PROVIDER === 'openai'
-    ? new OpenAiCompatProvider(config.LLM_BASE_URL, config.LLM_API_KEY, config.LLM_MODEL)
-    : new FakeLlmProvider();
+  if (config.LLM_PROVIDER === 'openai')
+    return new OpenAiCompatProvider(config.LLM_BASE_URL, config.LLM_API_KEY, config.LLM_MODEL);
+  if (config.LLM_PROVIDER === 'hostile-demo') return new HostileDemoProvider();
+  return new FakeLlmProvider();
 }
 
 @Module({})

@@ -187,8 +187,16 @@ export class DemoSeeder {
                 ${overTolerance ? 'Historic price variance accepted: supplier price list had changed.' : null}::text,
                 CASE WHEN ${overTolerance}::boolean THEN now() - make_interval(days => ${receiptDaysAgo}) END)
         RETURNING id`.execute(trx);
-      await sql`INSERT INTO invoice_lines (invoice_id, po_line_id, quantity, unit_price_minor, result, price_variance_minor)
-                VALUES (${invoice.rows[0]!.id}, ${lineId}, ${HISTORY_QTY}, ${markedUp}, ${result}, ${(markedUp - HISTORY_UNIT_PRICE) * HISTORY_QTY})`.execute(
+      const detail = JSON.stringify({
+        reasons: result === 'matched' ? [] : [`price ${p.invoiceMarkupPct}% above the PO`],
+        quantityOver: 0,
+        priceVariancePct: p.invoiceMarkupPct,
+        orderedQty: HISTORY_QTY,
+        receivedQty: HISTORY_QTY,
+        alreadyInvoicedQty: 0,
+      });
+      await sql`INSERT INTO invoice_lines (invoice_id, po_line_id, quantity, unit_price_minor, result, price_variance_minor, detail)
+                VALUES (${invoice.rows[0]!.id}, ${lineId}, ${HISTORY_QTY}, ${markedUp}, ${result}, ${(markedUp - HISTORY_UNIT_PRICE) * HISTORY_QTY}, ${detail}::jsonb)`.execute(
         trx,
       );
     }

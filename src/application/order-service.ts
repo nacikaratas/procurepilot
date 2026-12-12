@@ -72,6 +72,7 @@ export class OrderService {
         leadTimeDays: quote.leadTimeDays,
         paymentTermsDays: quote.paymentTermsDays,
         rationale: rationale.trim(),
+        scorecardRank: rank.rank,
         lines,
       });
       await repo.audit({

@@ -47,6 +47,10 @@ export class AgentService {
       rfq.number,
     );
 
+    const rec = outcome.recommendation;
+    if (rec?.supplierId && !rec.supplierName) {
+      rec.supplierName = (await this.uow.read.getSupplier(rec.supplierId))?.name ?? null;
+    }
     await this.uow.run(async (repo) => {
       await repo.finishAgentRun(runId, {
         status: outcome.status,

@@ -330,9 +330,9 @@ export class KyselyRepo implements Repo {
     const total = input.lines.reduce((t, l) => t + l.quantity * l.unitPriceMinor, 0);
     const head = await this.one<{ id: string }>(sql`
       INSERT INTO purchase_orders (rfq_id, supplier_id, requested_by, created_by, created_by_agent, agent_run_id, currency,
-                                   total_minor, lead_time_days, payment_terms_days, rationale)
+                                   total_minor, lead_time_days, payment_terms_days, rationale, scorecard_rank)
       VALUES (${input.rfqId}, ${input.supplierId}, ${input.requestedBy}, ${input.createdBy}, ${input.createdBy === null},
-              ${input.agentRunId}, ${input.currency}, ${total}, ${input.leadTimeDays}, ${input.paymentTermsDays}, ${input.rationale})
+              ${input.agentRunId}, ${input.currency}, ${total}, ${input.leadTimeDays}, ${input.paymentTermsDays}, ${input.rationale}, ${input.scorecardRank})
       RETURNING id`);
     let lineNo = 1;
     for (const l of input.lines) {
@@ -362,6 +362,7 @@ export class KyselyRepo implements Repo {
     createdByAgent: r.created_by_agent as boolean,
     agentRunId: (r.agent_run_id as string | null) ?? null,
     rationale: r.rationale as string,
+    scorecardRank: numOrNull(r.scorecard_rank),
     currency: (r.currency as string).trim(),
     totalMinor: num(r.total_minor),
     leadTimeDays: num(r.lead_time_days),
