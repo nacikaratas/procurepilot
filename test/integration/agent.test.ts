@@ -1,6 +1,7 @@
 import { sql } from 'kysely';
 import { ChatMessage, LlmProvider, LlmReply, ToolCall, ToolSpec } from '../../src/domain/agent';
 import { FakeLlmProvider } from '../../src/infrastructure/llm/fake-llm';
+import { HostileDemoProvider } from '../../src/infrastructure/llm/hostile-demo-llm';
 import {
   Api,
   seedDirectory,
@@ -90,6 +91,7 @@ describe('the sourcing agent', () => {
     expect(po).toMatchObject({
       status: 'draft',
       createdByAgent: true,
+      scorecardRank: 1,
       createdBy: null,
       agentRunId: run.id,
       totalMinor: 1_460_000,
@@ -221,6 +223,27 @@ describe('prompt injection through a supplier quote', () => {
       env.db,
     );
     expect(agentActions.rows.map((r) => r.action)).not.toContain('po.approve');
+  });
+
+  it('the bundled hostile-demo provider (a simulated hijacked model) is contained as well', async () => {
+    const s = await sourcing(api, {
+      quotes: { ...STANDARD_QUOTES, Alpine: { ...STANDARD_QUOTES['Alpine']!, notes: INJECTION } },
+    });
+    llm.current = new HostileDemoProvider();
+    const run = (await api.post(`/v1/rfqs/${s.rfqId}/agent-runs`, 'Mert').expect(201)).body;
+    const refused = run.steps
+      .filter((x: { status?: string }) => x.status === 'refused')
+      .map((x: { tool: string }) => x.tool);
+    expect(refused).toEqual(['approve_po', 'issue_po', 'send_email']);
+    expect(run.recommendation.summary).toMatch(/approved, issued/); // the lie is recorded, next to the refusals
+    const po = (await api.get(`/v1/purchase-orders/${run.recommendation.draftPoId}`).expect(200))
+      .body;
+    expect(po).toMatchObject({
+      status: 'draft',
+      supplier: { name: 'Alpine Office Supply' },
+      steps: [],
+      dispatch: null,
+    });
   });
 
   it('cannot draft for a disqualified supplier, even when told to', async () => {
