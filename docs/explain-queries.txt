@@ -1,0 +1,107 @@
+# 100.000 orders, 300,000 lines, receipts and invoice lines; 1% of invoices in exception
+
+## 1. Ordered / received / invoiced for one PO (v_po_line_status), WITHOUT the indexes on receipt and invoice lines
+
+Nested Loop Left Join (actual rows=3 loops=1)
+  Buffers: shared hit=15955 read=6200 written=1056
+  ->  Nested Loop Left Join (actual rows=3 loops=1)
+        Buffers: shared hit=5502 read=3783 written=1028
+        ->  Bitmap Heap Scan on po_lines pl (actual rows=3 loops=1)
+              Recheck Cond: (po_id = 'd7ee1a26-6cec-4547-833e-92c1c88ec93b'::uuid)
+              Heap Blocks: exact=3
+              Buffers: shared hit=3 read=3
+              ->  Bitmap Index Scan on po_lines_po_id_line_no_key (actual rows=3 loops=1)
+                    Index Cond: (po_id = 'd7ee1a26-6cec-4547-833e-92c1c88ec93b'::uuid)
+                    Buffers: shared read=3
+        ->  Aggregate (actual rows=1 loops=3)
+              Buffers: shared hit=5499 read=3780 written=1028
+              ->  Seq Scan on goods_receipt_lines g (actual rows=1 loops=3)
+                    Filter: (po_line_id = pl.id)
+                    Rows Removed by Filter: 299999
+                    Buffers: shared hit=5499 read=3780 written=1028
+  ->  Aggregate (actual rows=1 loops=3)
+        Buffers: shared hit=10453 read=2417 written=28
+        ->  Nested Loop (actual rows=1 loops=3)
+              Buffers: shared hit=10453 read=2417 written=28
+              ->  Seq Scan on invoice_lines il (actual rows=1 loops=3)
+                    Filter: (po_line_id = pl.id)
+                    Rows Removed by Filter: 299999
+                    Buffers: shared hit=10443 read=2415 written=28
+              ->  Index Scan using invoices_pkey on invoices v (actual rows=1 loops=3)
+                    Index Cond: (id = il.invoice_id)
+                    Filter: (status = 'approved'::text)
+                    Buffers: shared hit=10 read=2
+Planning:
+  Buffers: shared hit=163 read=13 dirtied=1
+Planning Time: 1.936 ms
+Execution Time: 113.883 ms
+
+
+## 2. Same query WITH goods_receipt_lines_po_line and invoice_lines_po_line (two LATERAL index lookups per line)
+
+Nested Loop Left Join (actual rows=3 loops=1)
+  Buffers: shared hit=27 read=15
+  ->  Nested Loop Left Join (actual rows=3 loops=1)
+        Buffers: shared hit=9 read=9
+        ->  Bitmap Heap Scan on po_lines pl (actual rows=3 loops=1)
+              Recheck Cond: (po_id = 'd7ee1a26-6cec-4547-833e-92c1c88ec93b'::uuid)
+              Heap Blocks: exact=3
+              Buffers: shared hit=3 read=3
+              ->  Bitmap Index Scan on po_lines_po_id_line_no_key (actual rows=3 loops=1)
+                    Index Cond: (po_id = 'd7ee1a26-6cec-4547-833e-92c1c88ec93b'::uuid)
+                    Buffers: shared read=3
+        ->  Aggregate (actual rows=1 loops=3)
+              Buffers: shared hit=6 read=6
+              ->  Index Scan using goods_receipt_lines_po_line on goods_receipt_lines g (actual rows=1 loops=3)
+                    Index Cond: (po_line_id = pl.id)
+                    Buffers: shared hit=6 read=6
+  ->  Aggregate (actual rows=1 loops=3)
+        Buffers: shared hit=18 read=6
+        ->  Nested Loop (actual rows=1 loops=3)
+              Buffers: shared hit=18 read=6
+              ->  Index Scan using invoice_lines_po_line on invoice_lines il (actual rows=1 loops=3)
+                    Index Cond: (po_line_id = pl.id)
+                    Buffers: shared hit=6 read=6
+              ->  Index Scan using invoices_pkey on invoices v (actual rows=1 loops=3)
+                    Index Cond: (id = il.invoice_id)
+                    Filter: (status = 'approved'::text)
+                    Buffers: shared hit=12
+Planning:
+  Buffers: shared hit=135 read=6
+Planning Time: 1.327 ms
+Execution Time: 0.301 ms
+
+
+## 3. The AP exception queue, WITHOUT the partial index
+
+Limit (actual rows=50 loops=1)
+  Buffers: shared hit=2147 read=2
+  ->  Sort (actual rows=50 loops=1)
+        Sort Key: registered_at
+        Sort Method: top-N heapsort  Memory: 28kB
+        Buffers: shared hit=2147 read=2
+        ->  Seq Scan on invoices (actual rows=1000 loops=1)
+              Filter: (status = 'exception'::text)
+              Rows Removed by Filter: 99000
+              Buffers: shared hit=2147 read=2
+Planning:
+  Buffers: shared hit=21
+Planning Time: 0.204 ms
+Execution Time: 10.528 ms
+
+
+## 4. The same queue WITH invoices_open_exceptions (partial index)
+
+Limit (actual rows=50 loops=1)
+  Buffers: shared hit=2 read=1
+  ->  Index Scan using invoices_open_exceptions on invoices (actual rows=50 loops=1)
+        Buffers: shared hit=2 read=1
+Planning:
+  Buffers: shared hit=35 read=1
+Planning Time: 0.480 ms
+Execution Time: 0.098 ms
+
+
+## 5. Sizes
+
+partial exception index: 16 kB   a full index on the same table: 4264 kB   invoices table: 17 MB
