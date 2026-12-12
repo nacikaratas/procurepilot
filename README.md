@@ -138,7 +138,7 @@ docs/                ADRs, database design, EXPLAIN output, screenshots
 * Credit notes and returns (a negative document type that reduces "billed"), tax lines and multi-currency (fx as in ledger-core).
 * Parallel approvals for independent cost centres; delegation with expiry.
 * Supplier portal for quotes; email ingestion of invoices (see invoicelens for the extraction side).
-* An evaluation set for the agent against a real model (rank agreement with the scorecard, rationale faithfulness), as filings-rag does for retrieval.
+* An evaluation set for the agent against a real model (rank agreement with the scorecard, rationale faithfulness), as askledger does for text-to-SQL.
 * Live demo: deploy guide below.
 
 ### Deploy a free demo (this repo creates no accounts)
