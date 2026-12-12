@@ -41,7 +41,9 @@ export interface LineProgress {
 }
 
 /** Status after a goods receipt: received when every goods line has arrived in full, else partially received. */
-export function statusAfterReceipt(lines: readonly LineProgress[]): 'partially_received' | 'received' {
+export function statusAfterReceipt(
+  lines: readonly LineProgress[],
+): 'partially_received' | 'received' {
   const goods = lines.filter((l) => l.requiresReceipt);
   return goods.length > 0 && goods.every((l) => l.receivedQty >= l.orderedQty)
     ? 'received'

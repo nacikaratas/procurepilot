@@ -29,13 +29,17 @@ export interface RunOutcome {
 
 const clip = (value: unknown): unknown => {
   const text = JSON.stringify(value);
-  return text.length <= RESULT_TRACE_LIMIT ? value : { truncated: text.slice(0, RESULT_TRACE_LIMIT) };
+  return text.length <= RESULT_TRACE_LIMIT
+    ? value
+    : { truncated: text.slice(0, RESULT_TRACE_LIMIT) };
 };
 
 function parseArgs(raw: string): Record<string, unknown> {
   try {
     const value: unknown = raw.trim() === '' ? {} : JSON.parse(raw);
-    return typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : { value };
+    return typeof value === 'object' && value !== null
+      ? (value as Record<string, unknown>)
+      : { value };
   } catch {
     return { unparsable: raw.slice(0, 200) };
   }
@@ -49,7 +53,10 @@ export class AgentRunner {
     const registry = new ToolRegistry(data);
     const messages: ChatMessage[] = [
       { role: 'system', content: SYSTEM_PROMPT },
-      { role: 'user', content: `Compare the quotes for RFQ #${rfqNumber} and propose a purchase order draft.` },
+      {
+        role: 'user',
+        content: `Compare the quotes for RFQ #${rfqNumber} and propose a purchase order draft.`,
+      },
     ];
     const steps: AgentStep[] = [];
     let toolCalls = 0;
@@ -71,7 +78,8 @@ export class AgentRunner {
         messages.push({ role: 'assistant', content: reply.content, toolCalls: reply.toolCalls });
 
         if (reply.toolCalls.length === 0) {
-          const supplierName = scorecard?.ranked.find((r) => r.supplierId === draft?.supplierId)?.supplierName ?? null;
+          const supplierName =
+            scorecard?.ranked.find((r) => r.supplierId === draft?.supplierId)?.supplierName ?? null;
           return {
             status: 'completed',
             steps,
@@ -103,7 +111,8 @@ export class AgentRunner {
             result: clip(outcome.result),
             ms: Date.now() - t0,
           });
-          if (outcome.status === 'ok' && call.name === 'compute_scorecard') scorecard = outcome.result as Scorecard;
+          if (outcome.status === 'ok' && call.name === 'compute_scorecard')
+            scorecard = outcome.result as Scorecard;
           if (outcome.status === 'ok' && call.name === 'propose_po_draft') {
             draft = outcome.result as DraftResult;
             rationale = String(args.rationale ?? '');

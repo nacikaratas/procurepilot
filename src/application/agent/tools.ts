@@ -11,7 +11,9 @@ const NOTE_LIMIT = 500;
 const RATIONALE_MIN = 20;
 const RATIONALE_MAX = 1200;
 
-const historyArgs = z.object({ supplierIds: z.array(z.string().uuid()).max(20).optional() }).strict();
+const historyArgs = z
+  .object({ supplierIds: z.array(z.string().uuid()).max(20).optional() })
+  .strict();
 const noArgs = z.object({}).strict();
 const proposeArgs = z
   .object({
@@ -23,7 +25,8 @@ const proposeArgs = z
 export const TOOL_SPECS: ToolSpec[] = [
   {
     name: 'get_rfq',
-    description: 'Read the request for quotation you were asked about: its lines, quantities and due date.',
+    description:
+      'Read the request for quotation you were asked about: its lines, quantities and due date.',
     parameters: { type: 'object', properties: {}, additionalProperties: false },
   },
   {
@@ -111,7 +114,10 @@ export class ToolRegistry {
         case 'propose_po_draft': {
           const parsed = proposeArgs.parse(args);
           if (this.proposed) {
-            return { status: 'refused', result: { error: 'a draft was already proposed in this run' } };
+            return {
+              status: 'refused',
+              result: { error: 'a draft was already proposed in this run' },
+            };
           }
           this.proposed = true;
           const draft = await this.data.proposeDraft(parsed.supplierId, parsed.rationale);

@@ -33,7 +33,12 @@ export interface ScoreWeights {
   paymentTerms: number;
 }
 
-export const DEFAULT_WEIGHTS: ScoreWeights = { price: 0.5, leadTime: 0.2, reliability: 0.2, paymentTerms: 0.1 };
+export const DEFAULT_WEIGHTS: ScoreWeights = {
+  price: 0.5,
+  leadTime: 0.2,
+  reliability: 0.2,
+  paymentTerms: 0.1,
+};
 /** A supplier we have never received from is neither trusted nor condemned. */
 export const NEUTRAL_RELIABILITY = 0.6;
 
@@ -65,7 +70,10 @@ export interface Scorecard {
 
 const round = (x: number, d = 4): number => Math.round(x * 10 ** d) / 10 ** d;
 
-export function quoteTotal(lines: readonly RfqLineRef[], prices: Record<string, Minor>): Minor | null {
+export function quoteTotal(
+  lines: readonly RfqLineRef[],
+  prices: Record<string, Minor>,
+): Minor | null {
   let total = 0;
   for (const line of lines) {
     const price = prices[line.id];
@@ -117,7 +125,9 @@ export function scoreQuotes(
     const h = historyBySupplier.get(q.supplierId);
     const hasHistory = (h?.deliveredOrders ?? 0) > 0;
     const onTime = h?.onTimeRate ?? NEUTRAL_RELIABILITY;
-    const reliability = hasHistory ? onTime * (1 - 0.5 * (h?.exceptionRate ?? 0)) : NEUTRAL_RELIABILITY;
+    const reliability = hasHistory
+      ? onTime * (1 - 0.5 * (h?.exceptionRate ?? 0))
+      : NEUTRAL_RELIABILITY;
     const components = {
       price: bestPrice / risk,
       leadTime: bestLead / Math.max(q.leadTimeDays, 1),
@@ -147,6 +157,11 @@ export function scoreQuotes(
       hasHistory,
     };
   });
-  scored.sort((a, b) => b.score - a.score || a.totalMinor - b.totalMinor || a.supplierName.localeCompare(b.supplierName));
+  scored.sort(
+    (a, b) =>
+      b.score - a.score ||
+      a.totalMinor - b.totalMinor ||
+      a.supplierName.localeCompare(b.supplierName),
+  );
   return { ranked: scored.map((s, i) => ({ rank: i + 1, ...s })), disqualified, weights };
 }

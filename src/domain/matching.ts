@@ -8,11 +8,7 @@ export interface ToleranceRule {
 }
 
 export type LineResult =
-  | 'matched'
-  | 'within_tolerance'
-  | 'price_variance'
-  | 'quantity_variance'
-  | 'not_received';
+  'matched' | 'within_tolerance' | 'price_variance' | 'quantity_variance' | 'not_received';
 
 export type InvoiceDecision = 'auto_approved' | 'approved_within_tolerance' | 'exception';
 
@@ -69,7 +65,10 @@ function matchLine(line: MatchInputLine, rule: ToleranceRule): LineMatch {
   if (over > 0 && !(line.requiresReceipt && line.receivedQty === 0)) {
     const allowed = Math.floor((billable * rule.qtyPct) / 100);
     if (over <= allowed) {
-      raise('within_tolerance', `billed ${over} unit(s) over the receivable quantity (tolerance ${allowed})`);
+      raise(
+        'within_tolerance',
+        `billed ${over} unit(s) over the receivable quantity (tolerance ${allowed})`,
+      );
     } else {
       raise(
         'quantity_variance',
@@ -81,18 +80,32 @@ function matchLine(line: MatchInputLine, rule: ToleranceRule): LineMatch {
   // price: cheaper than the PO is accepted; dearer must be within the percentage OR the absolute allowance
   const perUnit = line.invoiceUnitPriceMinor - line.poUnitPriceMinor;
   const priceVarianceMinor = perUnit * line.invoiceQty;
-  const priceVariancePct = line.poUnitPriceMinor === 0 ? 0 : (perUnit / line.poUnitPriceMinor) * 100;
+  const priceVariancePct =
+    line.poUnitPriceMinor === 0 ? 0 : (perUnit / line.poUnitPriceMinor) * 100;
   if (perUnit > 0) {
     const withinPct = priceVariancePct <= rule.pricePct;
     const withinAbs = priceVarianceMinor <= rule.priceAbsMinor;
     if (withinPct || withinAbs) {
-      raise('within_tolerance', `price ${priceVariancePct.toFixed(2)}% above the PO (within tolerance)`);
+      raise(
+        'within_tolerance',
+        `price ${priceVariancePct.toFixed(2)}% above the PO (within tolerance)`,
+      );
     } else {
-      raise('price_variance', `price ${priceVariancePct.toFixed(2)}% above the PO (tolerance ${rule.pricePct}% or ${rule.priceAbsMinor} minor units)`);
+      raise(
+        'price_variance',
+        `price ${priceVariancePct.toFixed(2)}% above the PO (tolerance ${rule.pricePct}% or ${rule.priceAbsMinor} minor units)`,
+      );
     }
   }
 
-  return { poLineId: line.poLineId, result, priceVarianceMinor, priceVariancePct, quantityOver: over, reasons };
+  return {
+    poLineId: line.poLineId,
+    result,
+    priceVarianceMinor,
+    priceVariancePct,
+    quantityOver: over,
+    reasons,
+  };
 }
 
 /** The 3-way (PO / goods receipt / invoice) match; services without a receipt are matched in two ways. */
@@ -100,6 +113,10 @@ export function matchInvoice(lines: readonly MatchInputLine[], rule: ToleranceRu
   const matched = lines.map((l) => matchLine(l, rule));
   const worst = matched.reduce((m, l) => Math.max(m, SEVERITY[l.result]), 0);
   const decision: InvoiceDecision =
-    worst >= SEVERITY.price_variance ? 'exception' : worst === SEVERITY.within_tolerance ? 'approved_within_tolerance' : 'auto_approved';
+    worst >= SEVERITY.price_variance
+      ? 'exception'
+      : worst === SEVERITY.within_tolerance
+        ? 'approved_within_tolerance'
+        : 'auto_approved';
   return { lines: matched, decision };
 }
