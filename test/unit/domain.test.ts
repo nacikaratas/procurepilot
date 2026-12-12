@@ -1,7 +1,17 @@
 import { DomainError } from '../../src/domain/errors';
-import { PolicyTier, requiredLevels, StepState, whyCannotDecide } from '../../src/domain/approval-policy';
+import {
+  PolicyTier,
+  requiredLevels,
+  StepState,
+  whyCannotDecide,
+} from '../../src/domain/approval-policy';
 import { Actor, assertCan, can } from '../../src/domain/rbac';
-import { assertTransition, canTransition, PoStatus, statusAfterReceipt } from '../../src/domain/po-state';
+import {
+  assertTransition,
+  canTransition,
+  PoStatus,
+  statusAfterReceipt,
+} from '../../src/domain/po-state';
 import { formatMinor } from '../../src/domain/money';
 
 const POLICY: PolicyTier[] = [
@@ -11,7 +21,12 @@ const POLICY: PolicyTier[] = [
   { upToMinor: null, levels: 4 },
 ];
 
-const actor = (role: Actor['role'], approvalLevel = 0, id: string = role): Actor => ({ id, name: id, role, approvalLevel });
+const actor = (role: Actor['role'], approvalLevel = 0, id: string = role): Actor => ({
+  id,
+  name: id,
+  role,
+  approvalLevel,
+});
 
 describe('approval policy', () => {
   it.each([
@@ -39,10 +54,17 @@ describe('approval policy', () => {
 describe('who may decide the next step', () => {
   const po = { requestedBy: 'req', createdBy: 'buyer', status: 'pending_approval' };
   const steps = (...s: [StepState['status'], string | null][]): StepState[] =>
-    s.map(([status, approverId], i) => ({ stepNo: i + 1, requiredLevel: i + 1, status, approverId }));
+    s.map(([status, approverId], i) => ({
+      stepNo: i + 1,
+      requiredLevel: i + 1,
+      status,
+      approverId,
+    }));
 
   it('lets a tier-1 approver decide step 1', () => {
-    expect(whyCannotDecide(actor('approver', 1, 'a1'), steps(['pending', null], ['pending', null]), po)).toBeNull();
+    expect(
+      whyCannotDecide(actor('approver', 1, 'a1'), steps(['pending', null], ['pending', null]), po),
+    ).toBeNull();
   });
   it('needs the tier of the next pending step, not just any approver', () => {
     const s = steps(['approved', 'a1'], ['pending', null]);
@@ -59,8 +81,12 @@ describe('who may decide the next step', () => {
     expect(whyCannotDecide(actor('approver', 4, 'a2'), s, po)).toMatch(/already decided/);
   });
   it('refuses when the PO is not awaiting approval or nothing is pending', () => {
-    expect(whyCannotDecide(actor('approver', 4), steps(['pending', null]), { ...po, status: 'draft' })).toMatch(/not awaiting/);
-    expect(whyCannotDecide(actor('approver', 4), steps(['approved', 'x']), po)).toMatch(/no pending/);
+    expect(
+      whyCannotDecide(actor('approver', 4), steps(['pending', null]), { ...po, status: 'draft' }),
+    ).toMatch(/not awaiting/);
+    expect(whyCannotDecide(actor('approver', 4), steps(['approved', 'x']), po)).toMatch(
+      /no pending/,
+    );
   });
   it('refuses non-approvers whatever their level field says', () => {
     expect(whyCannotDecide(actor('buyer', 4), steps(['pending', null]), po)).toMatch(/tier 1/);
@@ -89,14 +115,32 @@ describe('role based access', () => {
 });
 
 describe('purchase order state machine', () => {
-  const ALL: PoStatus[] = ['draft', 'pending_approval', 'approved', 'rejected', 'issued', 'partially_received', 'received', 'cancelled'];
+  const ALL: PoStatus[] = [
+    'draft',
+    'pending_approval',
+    'approved',
+    'rejected',
+    'issued',
+    'partially_received',
+    'received',
+    'cancelled',
+  ];
   it('only allows the documented transitions', () => {
-    const allowed = ALL.flatMap((a) => ALL.filter((b) => canTransition(a, b)).map((b) => `${a}>${b}`)).sort();
+    const allowed = ALL.flatMap((a) =>
+      ALL.filter((b) => canTransition(a, b)).map((b) => `${a}>${b}`),
+    ).sort();
     expect(allowed).toEqual(
       [
-        'draft>pending_approval', 'draft>cancelled', 'pending_approval>approved', 'pending_approval>rejected',
-        'pending_approval>cancelled', 'approved>issued', 'approved>cancelled', 'issued>partially_received',
-        'issued>received', 'partially_received>received',
+        'draft>pending_approval',
+        'draft>cancelled',
+        'pending_approval>approved',
+        'pending_approval>rejected',
+        'pending_approval>cancelled',
+        'approved>issued',
+        'approved>cancelled',
+        'issued>partially_received',
+        'issued>received',
+        'partially_received>received',
       ].sort(),
     );
   });
@@ -110,15 +154,21 @@ describe('purchase order state machine', () => {
     }
   });
   it('is received only when every goods line arrived in full', () => {
-    expect(statusAfterReceipt([{ orderedQty: 10, receivedQty: 10, requiresReceipt: true }])).toBe('received');
-    expect(statusAfterReceipt([{ orderedQty: 10, receivedQty: 6, requiresReceipt: true }])).toBe('partially_received');
+    expect(statusAfterReceipt([{ orderedQty: 10, receivedQty: 10, requiresReceipt: true }])).toBe(
+      'received',
+    );
+    expect(statusAfterReceipt([{ orderedQty: 10, receivedQty: 6, requiresReceipt: true }])).toBe(
+      'partially_received',
+    );
     expect(
       statusAfterReceipt([
         { orderedQty: 10, receivedQty: 10, requiresReceipt: true },
         { orderedQty: 1, receivedQty: 0, requiresReceipt: false }, // a service never blocks completion
       ]),
     ).toBe('received');
-    expect(statusAfterReceipt([{ orderedQty: 1, receivedQty: 0, requiresReceipt: false }])).toBe('partially_received');
+    expect(statusAfterReceipt([{ orderedQty: 1, receivedQty: 0, requiresReceipt: false }])).toBe(
+      'partially_received',
+    );
   });
 });
 
