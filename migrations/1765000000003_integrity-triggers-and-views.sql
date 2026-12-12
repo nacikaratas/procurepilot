@@ -263,7 +263,7 @@ CREATE TRIGGER invoice_lines_guard BEFORE INSERT ON invoice_lines FOR EACH ROW E
 CREATE FUNCTION invoice_total_check() RETURNS trigger LANGUAGE plpgsql AS $$
 DECLARE target uuid; sum_lines bigint; header bigint;
 BEGIN
-    target := CASE TG_TABLE_NAME WHEN 'invoices' THEN NEW.id ELSE NEW.invoice_id END;
+    IF TG_TABLE_NAME = 'invoices' THEN target := NEW.id; ELSE target := NEW.invoice_id; END IF;
     SELECT total_minor INTO header FROM invoices WHERE id = target;
     SELECT COALESCE(SUM(quantity * unit_price_minor), 0) INTO sum_lines FROM invoice_lines WHERE invoice_id = target;
     IF sum_lines <> header THEN

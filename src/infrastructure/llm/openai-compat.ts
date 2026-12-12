@@ -31,7 +31,8 @@ export class OpenAiCompatProvider implements LlmProvider {
       model: this.model,
       temperature: 0,
       messages: messages.map((m) => {
-        if (m.role === 'tool') return { role: 'tool', tool_call_id: m.toolCallId, content: m.content ?? '' };
+        if (m.role === 'tool')
+          return { role: 'tool', tool_call_id: m.toolCallId, content: m.content ?? '' };
         if (m.role === 'assistant' && m.toolCalls?.length) {
           return {
             role: 'assistant',

@@ -46,9 +46,11 @@ export class FakeLlmProvider implements LlmProvider {
     const quotes = toolResult(messages, 'list_quotes') as { supplierId: string }[] | undefined;
     const history = toolResult(messages, 'get_supplier_history');
     const card = toolResult(messages, 'compute_scorecard') as Scorecard | undefined;
-    const proposed = toolResult(messages, 'propose_po_draft') as { number: number; totalMinor: number } | undefined;
+    const proposed = toolResult(messages, 'propose_po_draft') as
+      { number: number; totalMinor: number } | undefined;
 
-    if (!rfq || !quotes) return { content: null, toolCalls: [call('get_rfq', {}), call('list_quotes', {})] };
+    if (!rfq || !quotes)
+      return { content: null, toolCalls: [call('get_rfq', {}), call('list_quotes', {})] };
     if (!history) {
       return {
         content: null,
@@ -66,7 +68,9 @@ export class FakeLlmProvider implements LlmProvider {
     if (!proposed) {
       return {
         content: null,
-        toolCalls: [call('propose_po_draft', { supplierId: best.supplierId, rationale: rationaleFrom(card) })],
+        toolCalls: [
+          call('propose_po_draft', { supplierId: best.supplierId, rationale: rationaleFrom(card) }),
+        ],
       };
     }
     return {
